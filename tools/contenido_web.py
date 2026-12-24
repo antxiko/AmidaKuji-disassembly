@@ -23,9 +23,8 @@ def densidad(idioma):
 PIE_LEGAL = {'es': '<em>Amida Kuji</em> es un juego de Victor / JVC, publicado en 1983 seg&uacute;n los cat&aacute;logos, para MSX. Todos '
        'los derechos sobre el juego siguen siendo de sus titulares. Este trabajo es de preservaci&oacute;n, estudio y '
        'documentaci&oacute;n, y la imagen del original no se distribuye.',
- 'en': '<em>Amida Kuji</em> is a Victor / JVC, catalogued as a 1983 release, game for the MSX. All rights in the game remain '
-       'with their holders. This is preservation, study and documentation work, and the image of the original is not '
-       'distributed.'}
+ 'en': '<em>Amida Kuji</em> is a 1983 Victor / JVC game for the MSX. All rights in the game remain with their holders. This is '
+       'preservation, study and documentation work, and the image of the original is not distributed.'}
 
 PORTADA = {'es': {'titulo': 'Amida Kuji - desensamblado comentado',
         'claim': 'Un pollito sube por una escalera de sorteo japonesa, unos gatos bajan, y t&uacute; solo puedes mover los '
