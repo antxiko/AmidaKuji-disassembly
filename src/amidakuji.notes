@@ -1,0 +1,1149 @@
+D 0x8000 0x8010 cabecera  "AB", sin INIT (0000), sin CALL (0000), sin DEVICE (0000) y el programa en BASIC (TEXT = 0x8012)
+F 0x8000 2,w4,6
+D 0x8010 0x8013 antes_del_basic  Tres ceros. El de 0x8012 es el que tiene que ir delante de la primera linea
+B 0x8013 ===== EL PROGRAMA EN BASIC: la portada, el mando y la vuelta a empezar. El juego esta en 0x9000 =====
+D 0x8013 0x802D basic_10  10 REM *******************  --  El rótulo del principio, seis líneas de comentario
+D 0x802D 0x8047 basic_20  20 REM *** Amida GAME  ***  --  El nombre del juego: Amida
+D 0x8047 0x8061 basic_30  30 REM *** Copyright   ***  --  De quién es...
+D 0x8061 0x807B basic_40  40 REM *** 1984 (C) by ***  --  ...desde 1984...
+D 0x807B 0x8095 basic_50  50 REM ***  Victor CCS ***  --  ...Victor CCS, así escrito
+D 0x8095 0x80AF basic_60  60 REM *******************  --  El final del rótulo
+D 0x80AF 0x80E0 basic_70  70 CLEAR 300,&HF000-1:DEFINT A-Z:SCREEN 0:SCREEN 2,2,1,2,1:COLOR 15,5,5:CLS  --  300 bytes para cadenas y el BASIC por debajo de 0xF000. Todas las variables, enteras. SCREEN 2 con sprites de 16 x 16; letras blancas sobre azul claro
+D 0x80E0 0x8107 basic_80  80 B=BASE(10):FOR I=0 TO 255:VPOKE I+&H100+B,&H20:NEXT  --  Llena de espacios el segundo tercio de la pantalla, para poner el logotipo
+D 0x8107 0x8137 basic_90  90 B=BASE(11):FOR I=&H0 TO &H20*8-1:VPOKE 8*&H100+I+B,&H9F:NEXT  --  El color de las 32 primeras letras de ese tercio: el dibujo en rojo claro y el fondo en blanco
+D 0x8137 0x8175 basic_100  100 B=BASE(10):FOR I=0 TO 1:FOR J=0 TO &HF:VPOKE I*32+J+&H100+8+B,I*16+J:NEXT:NEXT  --  El sitio del logotipo: las letras 0 a 31, en dos filas de 16, desde la fila 8 y la columna 8
+D 0x8175 0x81CF basic_110  110 B=BASE(12):FOR L=0 TO 1:FOR I=0 TO 7:FOR J=0 TO 15:VPOKE 8*&H100+L* 128+J*8+I+B,PEEK(&HB700+J*8+I+L*128):NEXT:NEXT:NEXT  --  Su dibujo: 256 bytes de la ROM, desde 0xB700, uno a uno con PEEK y VPOKE
+D 0x81CF 0x8204 basic_120  120 PSET(88,160),0:OPEN"grp:" FOR OUTPUT AS #1:PRINT #1,"hit any key"  --  PSET solo sirve para dejar el cursor de los gráficos en (88,160); ahí escribe "hit any key"
+D 0x8204 0x820E basic_130  130 GOSUB 340  --  Espera a que alguien se mueva o dispare, y apunta con qué
+D 0x820E 0x822B basic_140  140 '%%%%% game init %%%%%  --  Un comentario: preparar el juego
+D 0x822B 0x825B basic_150  150 B=BASE(10):POKE &HD000,B MOD 256:POKE &HD001,B\256   'VRAM  --  Le dice al código máquina dónde está cada tabla de la VRAM. En 0xD000, la de nombres
+D 0x825B 0x828C basic_160  160 B=BASE(11):POKE &HD004,B MOD 256:POKE &HD005,B\256   'COLOR  --  En 0xD004, la de colores
+D 0x828C 0x82BB basic_170  170 B=BASE(12):POKE &HD002,B MOD 256:POKE &HD003,B\256   'PCG  --  En 0xD002, la de dibujos
+D 0x82BB 0x82EE basic_180  180 B=BASE(13):POKE &HD006,B MOD 256:POKE &HD007,B\256   'VRAM SP  --  En 0xD006, la de atributos de los sprites
+D 0x82EE 0x8320 basic_190  190 B=BASE(14):POKE &HD008,B MOD 256:POKE &HD009,B\256   'PCG SP  --  En 0xD008, la de dibujos de los sprites
+D 0x8320 0x8334 basic_200  200 DEFUSR0=&H9300'INIT0  --  USR0: el sonido y los gráficos (0x9300)
+D 0x8334 0x8348 basic_210  210 DEFUSR1=&H9046'main1  --  USR1: una partida entera (0x9046)
+D 0x8348 0x8364 basic_220  220 HL=100 MOD 256:HH=100 \ 256  --  El récord de salida, 100, en dos bytes. En pantalla lleva un cero más: 1000
+D 0x8364 0x8381 basic_230  230 '%%%%% game main %%%%%  --  Un comentario: el juego. Aquí se vuelve después de cada partida
+D 0x8381 0x8396 basic_240  240 A=USR0(0) 'init0  --  Los gráficos a la VRAM. También deja el récord en 250, que se cambia en la línea siguiente
+D 0x8396 0x83AC basic_250  250 POKE &HD02A,HL:POKE &HD02B,HH  --  El récord que haya
+D 0x83AC 0x83B8 basic_260  260 A=USR1(0)  --  La partida. Vuelve con el GAME OVER en pantalla
+D 0x83B8 0x83EE basic_270  270 B=BASE(10)+413:VPOKE B+0,32:VPOKE B+1,32:VPOKE B+32,32:VPOKE B+33,32  --  Borra la última vida: cuatro letras, en la fila 12, columna 29
+D 0x83EE 0x8408 basic_280  280 HL=PEEK(&HD02A):HH=PEEK(&HD02B)  --  Recoge el récord, por si se ha pasado
+D 0x8408 0x8458 basic_290  290 PLAY"V15T255L64O8CO7BAGFEDC","V15T255L64O7GFEDCO6BAG","V15T255L64O7EDCO6BAGFE"  --  Dos escalas hacia abajo, a tres voces
+D 0x8458 0x846A basic_300  300 IF INKEY$<>"" THEN 300  --  Tira las teclas que se hayan pulsado
+D 0x846A 0x8474 basic_310  310 GOSUB 340  --  Espera otra vez a que alguien se mueva o dispare
+D 0x8474 0x847E basic_320  320 GOTO 230  --  Otra partida
+D 0x847E 0x8484 basic_330  330 END  --  No llega nunca: la línea anterior siempre salta
+D 0x8484 0x8496 basic_340  340 'INPDEV SET  --  Un comentario: elegir el mando
+D 0x8496 0x84B2 basic_350  350 IF STICK(1)<>0 THEN DV=1:GOTO 400  --  ¿Se mueve el mando del puerto 1? Se juega con él
+D 0x84B2 0x84CE basic_360  360 IF STRIG(1)<>0 THEN DV=1:GOTO 400  --  ¿Su botón?
+D 0x84CE 0x84EA basic_370  370 IF STICK(0)<>0 THEN DV=0:GOTO 400  --  ¿Los cursores? Se juega con el teclado
+D 0x84EA 0x8506 basic_380  380 IF STRIG(0)<>0 THEN DV=0:GOTO 400  --  ¿La barra espaciadora?
+D 0x8506 0x8510 basic_390  390 GOTO 350  --  Nada: otra vez. No mira ninguna otra tecla, aunque la portada diga "any key"
+D 0x8510 0x851D basic_400  400 POKE &HD031,DV  --  Lo apunta para el código máquina: 1 el mando, 0 los cursores
+D 0x851D 0x8523 basic_410  410 RETURN  --  Y vuelve a donde lo llamaron
+D 0x8523 0x8525 fin_del_basic  Dos ceros donde iria la direccion de otra linea: el final del programa
+D 0x8525 0x8532 resto_del_basic  Lo que queda de un programa anterior, mas largo: el final de un POKE &HF0xx,DV (hoy es &HD031) y su ultima linea, 1570 RETURN. El interprete no llega aqui
+F 0x8525 5,6,2
+D 0x8532 0x9000 hueco_8532  2766 ceros de relleno
+B 0x9000 ===== LA PARTIDA =====
+L 0x9000 entrada_directa  jp 9040. No llega nadie: el BASIC entra por 0x9300 y por 0x9046. Seguidas, init0 y main1 son la partida entera sin el BASIC
+D 0x9003 0x9010 hueco_9003  13 ceros de relleno
+B 0x9010 ===== LOS VALORES DE FABRICA =====
+D 0x9010 0x9012 v_d020  30: va a 0xD020, que no lee nadie
+D 0x9012 0x9016 v_sin_leer  10 y 250: ninguna instruccion los lee
+F 0x9012 w2
+D 0x9016 0x9018 v_record  250: el record al arrancar (0x9306). La linea 250 del BASIC lo cambia por 100 antes de que se vea
+F 0x9016 w1
+D 0x9018 0x9019 v_vidas  3 vidas
+D 0x9019 0x901A v_sin_leer_2  Un 3 que no lee ninguna instruccion
+D 0x901A 0x901B v_enemigos  10: los sprites de enemigo que se montan siempre (0xA2BD), aunque como mucho salgan 6
+D 0x901B 0x901E v_colores  Colores: 61 las lineas, rojo oscuro sobre negro; F5 el texto, blanco sobre azul; 65 el rotulo "Amida", rojo oscuro sobre azul
+D 0x901E 0x9020 v_colores_objeto  0F y 06: el objeto, blanco; y el objeto pisado por un enemigo, rojo oscuro. Solo los leen las rutinas apagadas
+D 0x9020 0x9022 v_tempo  10 interrupciones por nota de la musica (0xA80F)
+F 0x9020 w1
+D 0x9022 0x9040 hueco_9022  30 ceros de relleno
+L 0x9040 entrada_directa_2  init0 y, sin ret, main1
+C 0x9040 hueco de 3 nop
+C 0x9043 init0: graficos y musica
+L 0x9046 main1  USR1: una partida entera, desde la pantalla vacia hasta GAME OVER
+C 0x9046 hueco de 3 nop
+C 0x9049 pantalla, escalera y marcador
+L 0x904C espera_inicio  Da vueltas hasta que 0xD02C no sea 0; 0x9200 lo pone a FF a la primera, asi que no espera nada
+C 0x904C hueco de 3 nop
+C 0x904F ya se puede empezar?
+C 0x9053 si
+C 0x9055 lo pone a FF
+C 0x9058 y ahora si sale
+L 0x905A empieza
+C 0x905A hueco de 3 nop
+C 0x905D tres
+C 0x9060 las vidas
+L 0x9063 otra_vida
+C 0x9063 hueco de 3 nop
+C 0x9066 quedan vidas?
+C 0x906A no: se acabo
+C 0x906C todo a su sitio
+C 0x906F hasta que lo toquen
+C 0x9072 a ver si queda otra
+L 0x9074 se_acabo
+C 0x9074 hueco de 3 nop
+C 0x9077 GAME OVER
+C 0x907A la tonada, tres veces y rapida: antes de que las letras lleguen a la pantalla
+C 0x907D y ahora, la pantalla
+C 0x9080 hueco de 5 nop
+C 0x9085 otra vez la misma
+C 0x9088 hueco de 3 nop
+C 0x908C un ret
+C 0x908E en H.KEYI: se acabo la musica por interrupciones
+C 0x9092 al BASIC, linea 270
+D 0x9093 0x9100 hueco_9093  109 ceros de relleno
+B 0x9100 ===== UNA VIDA =====
+L 0x9100 una_vida  Un paso tras otro hasta que 0xD02D no sea 0
+C 0x9100 hueco de 3 nop
+C 0x9103 lo han tocado?
+C 0x9107 si: una vida menos
+C 0x9109 hueco de 12 nop
+C 0x9115 el paso
+C 0x9118 cada 128 pasos de subida, un enemigo mas
+C 0x911B y otra vez: no hay final
+L 0x911D fin_de_ronda  No llega nadie: seria el final de una ronda. Apaga el objeto, da once pasos mas y suma uno a 0xD030, sin quitar vida
+C 0x911D hueco de 6 nop
+C 0x9123 ya no sale el objeto
+C 0x9125 0xD037 solo lo mira 0x941A, tambien apagada
+C 0x9128 once pasos
+L 0x912A fin_de_ronda_paso
+C 0x912A hueco de 3 nop
+C 0x912E el paso de siempre
+C 0x9132 lo han tocado mientras?
+C 0x9136 una vida menos, a pesar de todo
+C 0x913A hueco de 3 nop
+C 0x913D rondas terminadas
+C 0x9141 nadie mas lee 0xD030
+C 0x9144 vuelve sin quitar vida
+D 0x9146 0x9149 hueco_9146  3 ceros de relleno
+L 0x9149 vida_perdida
+C 0x9149 hueco de 3 nop
+C 0x914C las vidas
+C 0x9150 una menos
+C 0x9153 la tonada, y una pausa
+C 0x9156 hueco de 6 nop
+D 0x915D 0x9160 hueco_915D  3 ceros de relleno
+B 0x9160 ===== UN PASO DEL JUEGO: mandos, bajada, enemigos, choques y pantalla =====
+L 0x9160 paso
+C 0x9160 hueco de 3 nop
+C 0x9163 avanza el personaje; con acarreo, si ha subido
+C 0x9166 cada cuatro, una fila nueva arriba
+C 0x9169 hueco de 3 nop
+C 0x916C el objeto: es un ret
+C 0x916F los enemigos
+C 0x9172 los cursores, o el mando
+C 0x9175 quien toca a quien
+C 0x9178 hueco de 3 nop
+C 0x917B bit 0, el objeto; 1, un enemigo; 2, un enemigo pisa el objeto
+C 0x917F ha cogido el objeto: es un ret
+C 0x9184 lo ha tocado un enemigo
+C 0x9188 y si es asi, lo demas da igual
+C 0x918B un enemigo pisa el objeto: es un ret
+C 0x918E hueco de 6 nop
+L 0x9191 paso_pinta
+C 0x9194 la escalera, en la copia de la pantalla
+C 0x9197 los sprites, en su copia
+C 0x919A los puntos, en letras
+C 0x919D los puntos
+C 0x91A0 el record
+C 0x91A4 los compara
+C 0x91A7 no lo ha pasado
+C 0x91A9 record nuevo
+C 0x91AC hueco de 3 nop
+L 0x91AF paso_record
+C 0x91B2 la tabla de nombres a la VRAM
+C 0x91B5 y los sprites
+C 0x91B8 lo que marca el ritmo
+D 0x91BC 0x91C0 hueco_91BC  4 ceros de relleno
+L 0x91C0 espera_paso  La velocidad del juego: 16.384 vueltas en vacio. Siempre las mismas, aunque 0xA900 vaya rebajando un 0x4000 en 0xD050
+C 0x91C0 B = 0x40, C = 0
+L 0x91C3 espera_paso_mas
+C 0x91C3 256 vueltas
+C 0x91C6 por 64
+D 0x91C9 0x9200 hueco_91C9  55 ceros de relleno
+B 0x9200 ===== USR0 Y LOS VALORES DE PARTIDA =====
+L 0x9200 da_la_salida  Lo unico que hace es dejar salir a 0x904C
+C 0x9200 hueco de 3 nop
+C 0x9205 adelante
+D 0x9209 0x9300 hueco_9209  247 ceros de relleno
+L 0x9300 init0  USR0: el sonido, la interrupcion y todos los graficos a la VRAM
+C 0x9300 el PSG y H.KEYI
+C 0x9303 graficos y colores
+C 0x9306 250
+C 0x9309 el record
+D 0x930D 0x9340 hueco_930D  51 ceros de relleno
+L 0x9340 prepara_partida
+C 0x9340 hueco de 3 nop
+C 0x9346 cero puntos
+C 0x9349 30
+C 0x934C no lo lee nadie
+C 0x9350 aun no
+C 0x9353 borra la pantalla y esconde los sprites
+C 0x9356 trece filas al azar
+C 0x9359 las dibuja
+C 0x935C el marcador
+C 0x935F a la VRAM
+C 0x9362 la fila de en medio
+C 0x9364 la que mueve el jugador
+C 0x9367 el mismo valor que la espera de 0x91C0
+C 0x936A baja con el tiempo, pero nadie lo usa
+D 0x936E 0x9380 hueco_936E  18 ceros de relleno
+L 0x9380 prepara_vida  La escalera se queda como estaba; el personaje, a la linea de la izquierda, y hasta tres enemigos
+C 0x9380 hueco de 3 nop
+C 0x9383 borra
+C 0x9386 la escalera
+C 0x9389 el marcador, con las vidas que quedan
+C 0x938C a la VRAM
+C 0x938F el personaje
+C 0x9392 y = 0x2C, siempre la misma
+C 0x9395 x = 0: la primera linea
+C 0x9398 quieto
+C 0x939B amarillo
+C 0x939E pasos desde el ultimo objeto
+C 0x93A1 hueco de 17 nop
+C 0x93B5 0xD020, que no lee nadie
+C 0x93B9 cuantos objetos quedan por salir: cero
+C 0x93BC hueco de 10 nop
+C 0x93C6 de salida, tres
+C 0x93C8 los enemigos a la vez
+C 0x93CC sin objeto a la vista
+C 0x93CF sin tocar
+C 0x93D2 con objetos, si los hubiera
+C 0x93D8 lo subido, a cero
+C 0x93DB que no entre la musica a medias
+C 0x93DF la musica, desde el principio
+C 0x93E5 la primera nota, ya
+C 0x93EA suena
+D 0x93EF 0x9400 hueco_93EF  17 ceros de relleno
+B 0x9400 ===== EL OBJETO: APAGADO CON UN RET =====
+L 0x9400 objeto  Un ret, y detras la rutina entera, que tenia que sacar un objeto que coger
+L 0x9401 objeto_cuerpo  No llega nadie
+C 0x9401 hueco de 2 nop
+C 0x9403 recien cogido?
+C 0x9407 no
+C 0x940A un paso menos a la vista
+C 0x940D aun se ve
+C 0x940E 0x30: fuera
+C 0x9410 desaparece
+D 0x9414 0x9417 hueco_9414  3 ceros de relleno
+L 0x9417 objeto_sale
+C 0x9417 hueco de 3 nop
+C 0x941A la ronda se acaba?
+C 0x941F quedan objetos?
+C 0x9423 ninguno: nunca saca nada
+C 0x9424 lo que se ha subido desde el ultimo
+C 0x9427 25
+C 0x9429 aun no ha subido lo bastante
+C 0x942A hay uno puesto?
+C 0x942F si: no saca otro
+C 0x9430 al azar
+C 0x9433 96 de cada 256
+C 0x9435 160 de cada 256 veces, nada
+C 0x9436 una linea
+C 0x9438 la 6 y la 7 no existen
+C 0x943A una linea que no existe
+C 0x943B la x
+C 0x943E hueco de 3 nop
+C 0x9442 a contar otra vez
+C 0x9449 uno menos
+C 0x944C encima de la pantalla
+C 0x944E OJO: va a la x. Tendria que ser 0xD100, la y: con esto el objeto no sale nunca
+C 0x9453 clase 1: sin tocar
+C 0x9456 0F
+C 0x9459 blanco
+D 0x945D 0x9500 hueco_945D  163 ceros de relleno
+B 0x9500 ===== LO QUE MUEVE EL JUGADOR: UNA FILA DE PELDANOS =====
+L 0x9500 mandos  Arriba y abajo eligen la fila; derecha e izquierda la corren
+C 0x9500 hueco de 3 nop
+C 0x9503 0 nada, 1 arriba, 2 derecha, 3 abajo, 4 izquierda
+C 0x9506 no se toca nada
+C 0x9508 arriba
+C 0x950B derecha
+C 0x950E abajo
+C 0x9510 hueco de 3 nop
+C 0x9513 izquierda: hay alguien en esa fila?
+C 0x9516 si: no se mueve
+C 0x9517 hueco de 3 nop
+C 0x951A corre la fila a la izquierda
+D 0x951E 0x9521 hueco_951E  3 ceros de relleno
+L 0x9521 mando_derecha
+C 0x9521 hueco de 3 nop
+C 0x9524 hay alguien en esa fila?
+C 0x9527 si: no se mueve
+C 0x9528 hueco de 3 nop
+C 0x952B corre la fila a la derecha
+D 0x952F 0x9532 hueco_952F  3 ceros de relleno
+L 0x9532 mando_arriba
+C 0x9532 hueco de 3 nop
+C 0x9535 la fila elegida
+C 0x9539 la de arriba del todo
+C 0x953A hacia arriba
+C 0x953B una mas arriba
+D 0x953F 0x9542 hueco_953F  3 ceros de relleno
+L 0x9542 mando_abajo
+C 0x9542 hueco de 3 nop
+C 0x9548 la ultima que se puede: la 10. La del personaje, la 11, no
+C 0x954A no baja mas
+C 0x954C una mas abajo
+D 0x9550 0x9553 hueco_9550  3 ceros de relleno
+L 0x9553 fila_ocupada  Con acarreo, si alguno de los doce sprites esta en la fila elegida
+C 0x9553 hueco de 3 nop
+C 0x9559 el objeto, los diez enemigos y el personaje
+C 0x955C doce
+C 0x955E por 4: una fila son cuatro alturas
+C 0x9562 la y de la fila
+C 0x9563 hueco de 6 nop
+L 0x9566 fila_ocupada_otro
+C 0x9569 su y
+C 0x956A sin la fraccion
+C 0x956C la misma fila?
+C 0x956D acarreo: ocupada
+C 0x956E el jugador no puede tocarla
+C 0x9572 cuatro bytes por cada uno
+C 0x9575 libre, sin acarreo
+D 0x9577 0x957A hueco_9577  3 ceros de relleno
+L 0x957A corre_derecha  Los peldanos de la fila, una linea a la derecha. El que se sale vuelve por la izquierda
+C 0x957A hueco de 3 nop
+C 0x957D la fila elegida
+C 0x9580 la casilla 8 de la fila, una fila antes
+C 0x9583 once casillas por fila
+C 0x9586 la fila 0 esta fuera de la pantalla
+L 0x9588 corre_derecha_fila
+C 0x9588 hueco de 3 nop
+C 0x958B la que toca
+C 0x9592 dos casillas mas alla: la ultima
+C 0x9594 como acababa
+C 0x9596 las once
+C 0x9599 once casillas, dos hacia la derecha
+C 0x959B acababa en un peldano?
+C 0x959D A0 90: ese peldano, en el primer hueco
+C 0x95A0 si: la fila empieza con el
+C 0x95A2 80 00: linea sin peldano
+C 0x95A5 hueco de 5 nop
+L 0x95A8 corre_derecha_punta
+C 0x95AC la primera linea
+C 0x95AE y su hueco
+C 0x95B2 sin peldano que pasar
+C 0x95B3 B0: aqui acaba el que ha dado la vuelta
+C 0x95B4 y la ultima se queda sin el
+D 0x95B7 0x95B9 hueco_95B7  2 ceros de relleno
+L 0x95B9 corre_izquierda  Lo mismo al reves
+C 0x95B9 hueco de 3 nop
+C 0x95BC la fila elegida
+C 0x95C5 la fila 0 esta fuera de la pantalla
+C 0x95C7 hueco de 6 nop
+L 0x95CA corre_izquierda_fila
+C 0x95CD la que toca
+C 0x95D0 como empezaba
+C 0x95D3 desde la segunda linea
+C 0x95D7 nueve casillas
+C 0x95DA dos hacia la izquierda
+C 0x95DC hueco de 3 nop
+C 0x95DF empezaba en un peldano?
+C 0x95E1 90 y B0: el peldano, en el ultimo hueco
+C 0x95E4 si: la fila acaba con el
+C 0x95E6 linea sin peldano
+L 0x95EC corre_izquierda_punta
+C 0x95F0 la ultima linea
+C 0x95F2 y el hueco de delante
+C 0x95F6 sin peldano que pasar
+C 0x95F7 A0: aqui empieza el que ha dado la vuelta
+C 0x95F8 y la primera se queda sin el
+D 0x95FB 0x9600 hueco_95FB  5 ceros de relleno
+B 0x9600 ===== EL PERSONAJE: sube solo y se mete en cada peldano que encuentra =====
+L 0x9600 personaje  Con acarreo si ha subido. x va de 0 a 40, de ocho en ocho por linea
+C 0x9600 hueco de 3 nop
+C 0x9603 E = x, D = hacia donde va
+C 0x9608 esta en una linea?
+C 0x960A si
+C 0x960C cruzando: 2 a la derecha, 4 a la izquierda
+C 0x960D sin el bit de haber subido
+C 0x960F -1 o 1
+C 0x9611 1 o -1
+C 0x9613 un paso mas
+C 0x9614 y ahi se queda
+C 0x9617 y al llegar, un punto
+L 0x961A personaje_en_linea
+C 0x961A hueco de 3 nop
+C 0x961D lo subido
+C 0x9620 a la altura del peldano?
+C 0x9622 no: sigue subiendo
+C 0x9624 hueco de 6 nop
+C 0x962A de donde viene
+C 0x962D ha subido desde el ultimo peldano?
+C 0x962F no: es el que acaba de cruzar
+C 0x9631 hueco de 6 nop
+C 0x9638 la x entre 4: su casilla
+C 0x963F la fila 12, la del personaje
+C 0x9643 que hay
+C 0x9644 un peldano a la derecha
+C 0x9646 se mete
+C 0x9648 o a la izquierda
+C 0x964A se mete
+C 0x964C hueco de 3 nop
+L 0x964F personaje_sube
+C 0x964F un paso mas de subida
+C 0x9656 solo lo usa el objeto
+C 0x965D hueco de 3 nop
+C 0x9660 bit 0: ha subido
+C 0x9668 en realidad baja todo lo demas
+C 0x966B acarreo: ha subido
+L 0x966D personaje_derecha
+C 0x966D hueco de 3 nop
+C 0x9670 2: a la derecha, y sin el bit de haber subido
+C 0x9675 el primer paso
+C 0x9679 la ultima linea es la 40
+C 0x967B no hay mas alla
+L 0x9680 personaje_derecha_fin
+C 0x9680 hueco de 3 nop
+C 0x9683 no ha subido
+D 0x9685 0x9688 hueco_9685  3 ceros de relleno
+L 0x9688 personaje_izquierda
+C 0x9688 hueco de 3 nop
+C 0x968B 4: a la izquierda
+C 0x9690 el primer paso
+C 0x9694 menos de 0 no hay nada
+L 0x969A personaje_izquierda_fin
+C 0x969A hueco de 3 nop
+C 0x969D no ha subido
+D 0x969F 0x96A0 hueco_969F  Un cero de relleno
+L 0x96A0 quiza_fila_nueva
+C 0x96A0 hueco de 3 nop
+C 0x96A3 lo subido
+C 0x96A8 cada cuatro pasos
+C 0x96A9 baja las filas y pone otra arriba
+D 0x96AD 0x96B0 hueco_96AD  3 ceros de relleno
+L 0x96B0 peldano_cruzado  Un punto por cada peldano cruzado entero: es la unica forma de puntuar
+C 0x96B0 ha llegado a la otra linea?
+C 0x96B2 aun no. El and deja el acarreo a cero: no ha subido
+C 0x96B7 uno mas
+D 0x96BB 0x9700 hueco_96BB  69 ceros de relleno
+B 0x9700 ===== LOS ENEMIGOS: bajan por la escalera con las mismas reglas =====
+L 0x9700 enemigos
+C 0x9700 hueco de 3 nop
+C 0x9703 el primero
+C 0x9706 cuantos puede haber ahora, de 3 a 6
+C 0x970A lo subido
+C 0x970F la altura de los peldanos en este paso
+C 0x9710 hueco de 6 nop
+L 0x9713 enemigos_otro
+C 0x9716 uno
+D 0x971C 0x971F hueco_971C  3 ceros de relleno
+L 0x971F enemigo  Cada uno son cuatro bytes: y, x, hacia donde y color
+C 0x971F hueco de 3 nop
+C 0x9724 y
+C 0x9726 x
+C 0x9728 hacia donde va
+C 0x972A 0x30: no esta
+C 0x972C a ver si sale
+C 0x972F aun por encima de la pantalla, o sin salir
+C 0x9731 hueco de un nop
+C 0x9733 esta en una linea?
+C 0x9735 si
+C 0x9737 cruzando
+C 0x9738 sin el bit de haber bajado
+C 0x973A -1 o 1
+C 0x973C 1 o -1
+C 0x973E un paso mas
+C 0x9740 guarda y se va: cruzando no baja
+D 0x9742 0x9743 hueco_9742  Un cero de relleno
+L 0x9743 enemigo_en_linea
+C 0x9743 hueco de 3 nop
+C 0x9747 a la altura de un peldano?
+C 0x974A no: baja
+C 0x974C hueco de 6 nop
+C 0x9753 ha bajado desde el ultimo que cruzo?
+C 0x9755 no: es el que acaba de cruzar
+C 0x9757 hueco de 6 nop
+C 0x975D que hay ahi
+C 0x9760 peldano a la derecha
+C 0x9762 se mete
+C 0x9764 peldano a la izquierda
+C 0x9766 se mete
+C 0x9768 hueco de 6 nop
+L 0x976B enemigo_baja
+C 0x976E uno mas abajo; si la escalera tambien baja, son dos
+C 0x9770 bit 0: ha bajado
+C 0x9773 hueco de 6 nop
+L 0x9776 enemigo_guarda
+C 0x977A y
+C 0x977C x
+C 0x977E hacia donde
+D 0x9783 0x9786 hueco_9783  3 ceros de relleno
+L 0x9786 enemigo_derecha
+C 0x9786 hueco de 3 nop
+C 0x9789 2: a la derecha
+C 0x978D la ultima linea es la 40
+C 0x978F no hay mas alla
+C 0x9792 guardado
+D 0x9794 0x9797 hueco_9794  3 ceros de relleno
+L 0x9797 enemigo_izquierda
+C 0x9797 hueco de 3 nop
+C 0x979A 4: a la izquierda
+C 0x979E en la primera no se puede
+C 0x97A0 el primer paso
+D 0x97A3 0x97A6 hueco_97A3  3 ceros de relleno
+L 0x97A6 enemigo_nace  Con acarreo si sale uno
+C 0x97A6 al azar
+C 0x97A9 80 de cada 256
+C 0x97AB 176 de cada 256 veces, nada
+C 0x97AC una de ocho lineas
+C 0x97AE pero solo hay seis: con las otras dos no sale
+C 0x97B1 y = -4: encima de la pantalla
+C 0x97B3 la linea
+C 0x97B4 hacia la derecha
+C 0x97B7 azul claro
+C 0x97B9 ha salido
+D 0x97BB 0x97BD hueco_97BB  2 ceros de relleno
+L 0x97BD casilla  Lo que hay en la escalera donde esta el enemigo: y en E, x en D
+C 0x97BD hueco de 3 nop
+C 0x97C4 la escalera
+C 0x97C8 la fila 0 es la de encima de la pantalla
+C 0x97CA entre cuatro
+C 0x97CE la fila 0
+C 0x97D1 once casillas por fila
+L 0x97D7 casilla_fila
+L 0x97DD casilla_columna
+C 0x97DD la x, entre cuatro
+C 0x97E4 80 linea sola, A0 peldano a la derecha, B0 a la izquierda
+D 0x97E9 0x9800 hueco_97E9  23 ceros de relleno
+B 0x9800 ===== LOS CHOQUES =====
+L 0x9800 choques  Deja en 0xD02F: bit 0, personaje y objeto; bit 1, personaje y enemigo; bit 2, enemigo y objeto
+C 0x9800 hueco de 3 nop
+C 0x9803 donde esta el personaje
+C 0x9809 el objeto
+C 0x980C lo toca?
+C 0x980F no
+C 0x9811 lo ha cogido
+C 0x9813 hueco de 6 nop
+L 0x9816 choques_enemigos
+C 0x981C los que puede haber
+C 0x9820 hueco de 6 nop
+L 0x9823 choques_enemigo
+C 0x9827 lo toca?
+C 0x982B no
+C 0x982D tocado
+C 0x982F hueco de 6 nop
+L 0x9832 choques_enemigo_otro
+C 0x983B hueco de 3 nop
+C 0x983E ahora, el objeto
+C 0x9845 y los mismos enemigos
+C 0x9849 hueco de 6 nop
+L 0x984C choques_objeto
+C 0x9850 lo pisa?
+C 0x9854 no
+C 0x9856 lo ha pisado
+C 0x9858 hueco de 6 nop
+L 0x985B choques_objeto_otro
+C 0x9864 hueco de 3 nop
+C 0x9868 lo mira 0x917B
+D 0x986C 0x986F hueco_986C  3 ceros de relleno
+L 0x986F se_tocan  Con acarreo si (HL) y DE estan a menos de dos unidades (ocho puntos) en cada eje
+C 0x986F hueco de 3 nop
+C 0x9873 0x30: no esta
+C 0x9875 sin acarreo: no se tocan
+C 0x9876 lo que los separa en alto
+C 0x987A sin signo
+L 0x987C se_tocan_y
+C 0x987C dos o mas: no
+C 0x987F hueco de 2 nop
+C 0x9882 la x
+C 0x9887 sin signo
+L 0x9889 se_tocan_x
+C 0x9889 hueco de 3 nop
+C 0x988C menos de dos: acarreo
+D 0x988F 0x9900 hueco_988F  113 ceros de relleno
+B 0x9900 ===== LO QUE PASA AL TOCARSE =====
+L 0x9900 objeto_cogido  Un ret, y detras la rutina: daba 20 o 50 puntos, o quitaba la vida si lo habia pisado un enemigo
+L 0x9901 objeto_cogido_cuerpo  No llega nadie
+C 0x9901 hueco de 2 nop
+C 0x9903 de que clase es
+C 0x9906 1: sin tocar
+C 0x990A 4: pisado
+C 0x990F como si lo tocara un enemigo
+D 0x9913 0x9916 hueco_9913  3 ceros de relleno
+L 0x9916 objeto_premio
+C 0x9916 hueco de 3 nop
+C 0x9919 al azar
+C 0x991C 96 de cada 256, el grande
+C 0x991E dibujo 2
+C 0x9920 20 puntos
+C 0x9926 160 de cada 256: el de 20
+C 0x9928 dibujo 3
+C 0x992A 50 puntos
+L 0x9930 objeto_suma
+C 0x9934 a los puntos
+C 0x9937 2 o 3
+C 0x993C blanco
+C 0x9941 se quita al tercer paso
+D 0x9945 0x9A00 hueco_9945  187 ceros de relleno
+L 0x9A00 tocado
+C 0x9A00 hueco de 3 nop
+C 0x9A05 0x9100 lo ve y quita la vida
+D 0x9A09 0x9B00 hueco_9A09  247 ceros de relleno
+L 0x9B00 objeto_pisado  Un ret, y detras la rutina: un enemigo que pisaba el objeto lo volvia mortal
+L 0x9B01 objeto_pisado_cuerpo  No llega nadie
+C 0x9B01 hueco de 2 nop
+C 0x9B06 solo si nadie lo ha tocado
+C 0x9B09 4: mortal
+C 0x9B11 rojo oscuro
+D 0x9B15 0x9C00 hueco_9B15  235 ceros de relleno
+B 0x9C00 ===== LA TONADA DE CADA VIDA PERDIDA =====
+L 0x9C00 sonido_vida  La tonada una vez, y una pausa
+C 0x9C00 hueco de 3 nop
+C 0x9C03 trece acordes
+C 0x9C06 lo que dura cada uno
+C 0x9C09 la toca
+C 0x9C0C cinco esperas largas
+D 0x9C1F 0x9C20 hueco_9C1F  Un cero de relleno
+L 0x9C20 toca_tonada  Acordes de tres notas en HL hasta un 0; cada uno dura lo que diga BC. No vuelve hasta que acaba
+C 0x9C20 hueco de 3 nop
+C 0x9C24 la musica de fondo, parada
+C 0x9C27 la nota de la voz A
+C 0x9C29 0: se acabo
+C 0x9C2A registro 0: el tono de la voz A
+C 0x9C30 registro 2: el de la B
+C 0x9C37 registro 4: el de la C
+C 0x9C3E registro 13: arranca la envolvente
+C 0x9C40 forma 0: baja y se calla
+C 0x9C45 hasta el siguiente
+C 0x9C48 el que sigue
+D 0x9C4B 0x9C60 hueco_9C4B  21 ceros de relleno
+L 0x9C60 espera_bc  Unas 256 x B vueltas en vacio
+C 0x9C60 hueco de 3 nop
+L 0x9C64 espera_bc_mas
+D 0x9C6B 0x9C80 hueco_9C6B  21 ceros de relleno
+L 0x9C80 sonido_final  GAME OVER: la misma tonada tres veces, ocho veces mas rapida, y una pausa
+C 0x9C80 hueco de 3 nop
+C 0x9C83 los mismos trece acordes
+C 0x9C86 la octava parte que en 0x9C06
+C 0x9C8A una
+C 0x9C8F dos
+C 0x9C94 y tres
+C 0x9C98 y cinco esperas de las largas
+D 0x9CAB 0xA000 hueco_9CAB  853 ceros de relleno
+B 0xA000 ===== LA ESCALERA: 13 filas de 11 casillas en 0xD200 =====
+L 0xA000 escalera_nueva
+C 0xA000 hueco de 3 nop
+C 0xA006 trece filas
+C 0xA008 once casillas
+L 0xA00E escalera_nueva_fila
+C 0xA011 una fila
+D 0xA018 0xA01B hueco_A018  3 ceros de relleno
+L 0xA01B fila_al_azar  Seis lineas y cinco huecos: casilla de linea, casilla de hueco... Nunca dos peldanos seguidos
+C 0xA01B hueco de 3 nop
+C 0xA021 un byte de la BIOS
+C 0xA029 sus dos mitades mezcladas
+C 0xA02A de 0 a 15
+C 0xA02C que huecos llevan peldano
+C 0xA035 cinco bits
+C 0xA037 cinco parejas de linea y hueco
+C 0xA039 sin peldano que venga de antes
+C 0xA03B hueco de 6 nop
+L 0xA03E fila_pareja
+C 0xA041 acarreo: el hueco anterior lleva peldano
+C 0xA042 y entonces este no puede
+C 0xA044 y este?
+C 0xA046 una pareja
+D 0xA04B 0xA04E hueco_A04B  3 ceros de relleno
+L 0xA04E fila_final_peldano
+C 0xA04E se salta un bit: detras de un peldano no puede haber otro
+C 0xA050 hueco de un nop
+C 0xA051 B0 00: aqui acaba el peldano, y el hueco, vacio
+C 0xA057 sin acarreo
+C 0xA058 hueco de 6 nop
+L 0xA05B fila_pareja_fin
+C 0xA05F cinco
+C 0xA062 la ultima linea: acaba en ella un peldano
+C 0xA064 acaba un peldano
+C 0xA066 o esta sola
+C 0xA068 hueco de 6 nop
+L 0xA06B fila_ultima
+D 0xA073 0xA076 hueco_A073  3 ceros de relleno
+L 0xA076 pon_pareja
+C 0xA076 hueco de 3 nop
+C 0xA079 A0 90: de esta linea sale un peldano a la derecha
+C 0xA07C con peldano
+C 0xA07E 80 00: la linea sola
+C 0xA081 hueco de 6 nop
+L 0xA084 pon_de
+D 0xA08C 0xA08F hueco_A08C  3 ceros de relleno
+L 0xA08F baja_escalera  Todas las filas, una mas abajo, y otra al azar arriba
+C 0xA08F hueco de 3 nop
+C 0xA092 el final de la fila 12
+C 0xA095 el final de la 13, que no se ve
+C 0xA098 trece filas de once
+C 0xA09B de abajo arriba, para no pisarse
+C 0xA09E la fila 0, nueva
+C 0xA0A1 solo lo usa el objeto
+D 0xA0A9 0xA0AB hueco_A0A9  2 ceros de relleno
+L 0xA0AB baja_todos  El objeto y los enemigos, uno mas abajo. El personaje no se mueve de su altura
+C 0xA0AE once: todos menos el personaje
+L 0xA0B0 baja_uno
+C 0xA0B0 hueco de 3 nop
+C 0xA0B4 0x30: no esta
+C 0xA0B6 se deja como esta
+C 0xA0B8 uno mas abajo
+L 0xA0BA baja_otro
+C 0xA0BA hueco de 3 nop
+C 0xA0C3 hueco de 3 nop
+D 0xA0C7 0xA0CA hueco_A0C7  3 ceros de relleno
+B 0xA0CA ===== LA PANTALLA =====
+L 0xA0CA borra  La pantalla en blanco y todos los sprites fuera
+C 0xA0CA hueco de 3 nop
+C 0xA0CD la copia de la tabla de nombres empieza en 0xD340; las dos filas de antes no se ven
+C 0xA0D3 832 bytes
+C 0xA0D6 espacios
+C 0xA0DA a la VRAM
+C 0xA0DD hueco de 3 nop
+C 0xA0E0 trece, uno mas de los que hay
+L 0xA0E5 borra_sprite
+C 0xA0E5 hueco de 3 nop
+C 0xA0E8 0x30: no esta
+C 0xA0EB x
+C 0xA0EE hacia donde
+C 0xA0F1 gris
+C 0xA0F6 los monta
+C 0xA0F9 y a la VRAM
+D 0xA0FD 0xA200 hueco_A0FD  259 ceros de relleno
+L 0xA200 pinta_escalera  De 0xD200 a la copia de la pantalla. Cada casilla son 2 x 2 letras, y baja de cuatro en cuatro puntos
+C 0xA200 hueco de 3 nop
+C 0xA203 lo subido, de 0 a 3
+C 0xA209 0 o 1: una letra mas abajo
+C 0xA20B una fila de letras antes de la primera
+C 0xA20E una fila de letras
+C 0xA212 hueco de 6 nop
+L 0xA215 pinta_escalera_baja
+C 0xA21C la escalera
+C 0xA21F trece filas
+C 0xA222 0 o 1: el dibujo cuatro puntos mas abajo
+C 0xA225 hueco de 6 nop
+L 0xA228 pinta_fila
+C 0xA22C la mitad de arriba
+C 0xA22F once casillas
+C 0xA233 la fila de letras siguiente
+C 0xA23B la mitad de abajo: cuatro letras mas
+C 0xA23E otra vez las once
+C 0xA248 la fila de casillas siguiente
+C 0xA24F y por ultimo, la fila elegida en otro color
+D 0xA252 0xA253 hueco_A252  Un cero de relleno
+L 0xA253 pinta_media_fila
+C 0xA253 hueco de 3 nop
+C 0xA259 once casillas
+C 0xA25B hueco de 6 nop
+L 0xA25E pinta_casilla
+C 0xA261 80, 90, A0 o B0; 0 es un hueco vacio
+C 0xA265 vacio: la letra 0, negra
+C 0xA268 cuatro puntos mas abajo, o no
+C 0xA26A arriba o abajo
+C 0xA26C hueco de 6 nop
+L 0xA26F pinta_casilla_izq
+C 0xA272 la mitad izquierda
+C 0xA274 un hueco vacio sigue en 0
+C 0xA276 dos letras mas: la derecha
+C 0xA278 hueco de 6 nop
+L 0xA27B pinta_casilla_der
+D 0xA287 0xA28A hueco_A287  3 ceros de relleno
+L 0xA28A monta_sprites  De 0xD100 (y, x, hacia donde, color) a los cuatro bytes del VDP, en 0xD180
+C 0xA28A hueco de 3 nop
+C 0xA28D el objeto, los enemigos y el personaje
+C 0xA290 la copia de los atributos
+C 0xA293 el objeto: y, x
+C 0xA296 su clase
+C 0xA298 1: dibujo 30, blanco
+C 0xA29E 2: dibujo 34
+C 0xA2A4 3: dibujo 38
+C 0xA2A9 4 o 0: dibujo 3C. Los cuatro son un cuadrado lleno
+C 0xA2AC hueco de 6 nop
+L 0xA2AF monta_objeto
+C 0xA2B3 el dibujo
+C 0xA2B7 el color
+C 0xA2BA hueco de 3 nop
+C 0xA2BD diez
+L 0xA2C1 monta_enemigo
+C 0xA2C1 hueco de 3 nop
+C 0xA2C4 y, x
+C 0xA2C7 sale con la x en A
+C 0xA2C9 un dibujo u otro, cada cuatro puntos
+C 0xA2CD menos de 4: va a la derecha
+C 0xA2CF FF o 0
+C 0xA2D0 los dibujos de ir a la derecha
+C 0xA2D2 10 a 1F: los enemigos
+C 0xA2D5 el dibujo
+C 0xA2D8 hueco de 3 nop
+C 0xA2DB su color
+C 0xA2DF hueco de 3 nop
+C 0xA2E4 el personaje, el ultimo: todos le pasan por delante
+C 0xA2E9 un dibujo u otro
+C 0xA2ED hacia donde va
+C 0xA2F0 0 a 0F
+C 0xA2F3 el dibujo
+C 0xA2F6 el color
+C 0xA2F8 D0: no hay mas sprites
+D 0xA2FC 0xA2FF hueco_A2FC  3 ceros de relleno
+L 0xA2FF monta_yx  De unidades del juego a puntos: y x 4 - 16, x x 4 + 8
+C 0xA2FF hueco de 3 nop
+C 0xA302 la y
+C 0xA308 hueco de 5 nop
+C 0xA30D la x
+C 0xA312 la escalera empieza en la columna 1
+D 0xA318 0xA31B hueco_A318  3 ceros de relleno
+L 0xA31B marcador  Los rotulos de la derecha, las vidas y las dos puntuaciones
+C 0xA31B hueco de 3 nop
+C 0xA31E "HI-"
+C 0xA321 fila 1, columna 24
+C 0xA327 "SCORE"
+C 0xA32A fila 2, columna 26
+C 0xA330 y otra vez "SCORE"
+C 0xA333 fila 7, columna 26
+C 0xA339 hueco de 3 nop
+C 0xA33C las vidas
+C 0xA340 una
+C 0xA343 dos
+C 0xA346 tres
+C 0xA348 hueco de 6 nop
+C 0xA34E con cuatro o mas, cuatro dibujos. Empieza con tres y no se ganan: esto no se ve nunca
+C 0xA351 la mitad de arriba
+C 0xA357 y la de abajo
+C 0xA35A fila 13, columna 23
+C 0xA360 hueco de 6 nop
+L 0xA363 marcador_vida_3
+C 0xA369 fila 12, columna 25
+C 0xA378 hueco de 6 nop
+L 0xA37B marcador_vida_2
+C 0xA381 columna 27
+C 0xA390 hueco de 6 nop
+L 0xA393 marcador_vida_1
+C 0xA399 columna 29
+C 0xA3A8 hueco de 3 nop
+C 0xA3AB el rotulo "Amida", arriba
+C 0xA3AE fila 16, columna 24
+C 0xA3B4 y abajo
+C 0xA3BD "c)JVC", pero empieza en un 0: no escribe nada
+C 0xA3C0 fila 22, columna 25: se queda vacia
+C 0xA3C6 el record
+C 0xA3C9 los puntos
+D 0xA3CD 0xA3D0 hueco_A3CD  3 ceros de relleno
+L 0xA3D0 game_over_viejo  No llega nadie: otra copia de 0xA6D3, con "OVER" una columna mas a la derecha
+C 0xA3D0 hueco de 3 nop
+C 0xA3D3 "GAME"
+C 0xA3DC "OVER"
+D 0xA3E6 0xA400 hueco_A3E6  26 ceros de relleno
+L 0xA400 nombres_a_vram
+C 0xA400 hueco de 3 nop
+C 0xA403 la copia
+C 0xA406 BASE(10), que ha dejado el BASIC
+C 0xA40A la pantalla entera
+C 0xA40D copia
+D 0xA411 0xA414 hueco_A411  3 ceros de relleno
+L 0xA414 sprites_a_vram
+C 0xA414 hueco de 3 nop
+C 0xA41A BASE(13)
+C 0xA41E los 32
+C 0xA421 copia
+D 0xA425 0xA430 hueco_A425  11 ceros de relleno
+L 0xA430 pinta_fila_elegida  Suma 8 a cada letra de la fila: el mismo dibujo, en los colores de resaltar
+C 0xA430 la fila que mueve el jugador
+C 0xA433 dos letras de alto cada una
+C 0xA43A y una mas, segun lo que ha subido
+C 0xA43E la fila 0 de la pantalla, menos una
+C 0xA445 vuelve al add
+C 0xA447 una fila de letras: la mitad de arriba, donde estan los peldanos
+L 0xA449 pinta_fila_letra
+C 0xA44A los huecos vacios no cambian
+C 0xA44B negro: igual
+C 0xA44D del 80-87 al 88-8F
+L 0xA450 pinta_fila_otra
+D 0xA454 0xA500 hueco_A454  172 ceros de relleno
+B 0xA500 ===== LOS GRAFICOS A LA VRAM =====
+L 0xA500 graficos
+C 0xA500 hueco de 3 nop
+C 0xA503 las letras de la BIOS
+C 0xA506 su color
+C 0xA509 la escalera
+C 0xA50C sus colores
+C 0xA50F el rotulo y la vida
+C 0xA512 sus colores
+C 0xA515 los sprites
+C 0xA518 y unos atributos que duran un momento
+D 0xA51C 0xA51F hueco_A51C  3 ceros de relleno
+L 0xA51F graficos_letras
+C 0xA51F hueco de 3 nop
+C 0xA522 BASE(12)
+C 0xA525 desde el espacio
+C 0xA52A CGTABL: el juego de letras del ordenador
+C 0xA52E hueco de 3 nop
+C 0xA531 96 letras
+C 0xA534 en los tres tercios
+D 0xA538 0xA53B hueco_A538  3 ceros de relleno
+L 0xA53B colores_letras
+C 0xA53B hueco de 3 nop
+C 0xA53E BASE(11)
+C 0xA548 F5: blanco sobre azul
+C 0xA54B en los tres tercios
+D 0xA54F 0xA552 hueco_A54F  3 ceros de relleno
+L 0xA552 graficos_escalera
+C 0xA552 hueco de 3 nop
+C 0xA558 desde la letra 80
+C 0xA55D linea sola, hueco con peldano, y las dos puntas
+C 0xA560 ocho letras cada uno
+C 0xA563 cuatro
+C 0xA565 hueco de 6 nop
+L 0xA568 graficos_escalera_otro
+C 0xA56D las normales
+C 0xA57A y las mismas otra vez, para resaltar
+D 0xA58C 0xA58F hueco_A58C  3 ceros de relleno
+L 0xA58F colores_escalera  Ocho vueltas: 80 a FF, aunque dibujos solo hay hasta BF
+C 0xA58F hueco de 3 nop
+C 0xA595 desde la letra 80
+C 0xA59C ocho
+C 0xA59E hueco de 6 nop
+L 0xA5A1 colores_escalera_otro
+C 0xA5A5 61: rojo oscuro sobre negro
+C 0xA5A9 las normales
+C 0xA5B1 las resaltadas: rojo claro y rojo oscuro
+C 0xA5B4 dos letras
+C 0xA5B7 cuatro veces
+C 0xA5B9 hueco de 6 nop
+L 0xA5BC colores_resaltar
+C 0xA5C0 hueco de 2 nop
+C 0xA5C2 dos letras
+D 0xA5D4 0xA5D7 hueco_A5D4  3 ceros de relleno
+L 0xA5D7 graficos_rotulo
+C 0xA5D7 hueco de 3 nop
+C 0xA5DE las letras 0 a 1F
+C 0xA5E4 en los tres tercios
+D 0xA5E8 0xA5EB hueco_A5E8  3 ceros de relleno
+L 0xA5EB salta_colores_rotulo
+C 0xA5EB la rutina de verdad esta en otro sitio
+L 0xA5EE colores_rotulo_viejo  No llega nadie: la version anterior de 0xA762, con las 32 letras del mismo color
+C 0xA5EE BASE(11)
+C 0xA5F1 de la 0 a la 1F
+C 0xA5F4 65
+D 0xA5FB 0xA600 hueco_A5FB  5 ceros de relleno
+L 0xA600 copia_tres_tercios  BC bytes de HL a la VRAM en DE, y a los otros dos tercios de SCREEN 2
+C 0xA600 hueco de 3 nop
+C 0xA609 hueco de 6 nop
+L 0xA60C copia_y_tercio
+C 0xA60F un tercio
+C 0xA613 el tercio siguiente
+D 0xA61B 0xA61E hueco_A61B  3 ceros de relleno
+L 0xA61E rellena_tres_tercios  BC bytes de A en la VRAM desde HL, en los tres tercios
+C 0xA61E hueco de 3 nop
+C 0xA627 hueco de 6 nop
+L 0xA62A rellena_y_tercio
+C 0xA62D un tercio
+C 0xA631 el tercio siguiente
+D 0xA637 0xA63A hueco_A637  3 ceros de relleno
+L 0xA63A a_la_vram  LDIRVM sin tocar ningun registro
+C 0xA63A hueco de 3 nop
+D 0xA649 0xA64C hueco_A649  3 ceros de relleno
+L 0xA64C rellena_vram  FILVRM sin tocar ningun registro
+C 0xA64C hueco de 3 nop
+D 0xA65B 0xA65E hueco_A65B  3 ceros de relleno
+B 0xA65E ===== LOS NUMEROS Y LOS TEXTOS =====
+L 0xA65E pinta_puntos
+C 0xA65E hueco de 3 nop
+C 0xA661 los puntos
+C 0xA664 fila 9, columna 25
+D 0xA66B 0xA66E hueco_A66B  3 ceros de relleno
+L 0xA66E pinta_record
+C 0xA66E hueco de 3 nop
+C 0xA671 el record
+C 0xA674 fila 4, columna 25
+D 0xA67B 0xA67E hueco_A67B  3 ceros de relleno
+L 0xA67E compara  HL con DE, sin tocar HL: con acarreo si HL es menor
+D 0xA684 0xA687 hueco_A684  3 ceros de relleno
+L 0xA687 pinta_numero  HL en cinco cifras, y un 0 fijo detras: en pantalla se lee diez veces mas
+C 0xA687 hueco de 3 nop
+C 0xA68E 10.000
+C 0xA691 la primera cifra
+C 0xA694 1.000
+C 0xA69A 100
+C 0xA6A0 10
+C 0xA6A7 las unidades
+C 0xA6AB el 0 de adorno
+C 0xA6AF cinco cifras
+C 0xA6B1 los ceros de delante
+L 0xA6B3 quita_cero
+C 0xA6B4 la primera que no es 0
+C 0xA6B6 un espacio
+L 0xA6BB pinta_numero_fin
+D 0xA6BF 0xA6C2 hueco_A6BF  3 ceros de relleno
+L 0xA6C2 una_cifra  Cuantas veces cabe BC en HL
+C 0xA6C2 un "0"
+L 0xA6C5 una_cifra_mas
+C 0xA6C5 cabe?
+C 0xA6C7 no: ya esta
+L 0xA6CC una_cifra_fin
+C 0xA6CC lo devuelve
+D 0xA6D0 0xA6D3 hueco_A6D0  3 ceros de relleno
+L 0xA6D3 game_over
+C 0xA6D3 hueco de 3 nop
+C 0xA6D6 "GAME"
+C 0xA6D9 fila 19, columna 25
+C 0xA6DF "OVER"
+C 0xA6E2 fila 20, columna 27
+D 0xA6E9 0xA6EC hueco_A6E9  3 ceros de relleno
+L 0xA6EC texto  De HL a DE hasta un 0
+C 0xA6EC hueco de 3 nop
+C 0xA6F0 el final?
+C 0xA6F1 si
+D 0xA6F7 0xA6FA hueco_A6F7  3 ceros de relleno
+B 0xA6FA ===== EL AZAR Y EL MANDO =====
+L 0xA6FA al_azar  Un byte de la ROM de la BIOS, entre 0x0800 y 0x0BFF. Cada llamada adelanta el puntero lo que diga R
+C 0xA6FA hueco de 3 nop
+C 0xA6FE por donde va
+C 0xA701 el contador de refresco del Z80
+C 0xA703 lo adelanta
+C 0xA708 siempre entre 0x08
+C 0xA70A y 0x0B
+C 0xA70D el byte que haya
+C 0xA70E para la proxima
+D 0xA713 0xA716 hueco_A713  3 ceros de relleno
+L 0xA716 lee_mando  0 nada, 1 arriba, 2 derecha, 3 abajo, 4 izquierda
+C 0xA716 hueco de 3 nop
+C 0xA719 0 los cursores, 1 el mando del puerto 1: lo elige la linea 340 del BASIC
+C 0xA71F de 0 a 8
+C 0xA725 las ocho direcciones en cuatro
+C 0xA726 entre dos: arriba y derecha a la vez es arriba; abajo y derecha, derecha
+L 0xA729 espera_tecla  No llega nadie: si hay una tecla en el buffer, la recoge
+C 0xA729 hueco de 6 nop
+C 0xA732 no hay ninguna
+D 0xA737 0xA73A hueco_A737  3 ceros de relleno
+L 0xA73A graficos_sprites
+C 0xA73A hueco de 3 nop
+C 0xA73D BASE(14)
+C 0xA741 los dibujos
+C 0xA744 2.048 bytes: los 768 ultimos ya no son del cartucho, sino la RAM de 0xC000
+D 0xA74B 0xA74E hueco_A74B  3 ceros de relleno
+L 0xA74E sprites_de_prueba
+C 0xA74E hueco de 3 nop
+C 0xA751 BASE(13)
+C 0xA755 siete sprites que se pisan al empezar la partida
+D 0xA75F 0xA762 hueco_A75F  3 ceros de relleno
+L 0xA762 colores_rotulo
+C 0xA762 hueco de 4 nop
+C 0xA766 BASE(11)
+C 0xA769 ocho letras
+C 0xA76C 11: la 0 a la 7, todo negro
+C 0xA774 A5: la 8 a la F, amarillo sobre azul: las vidas
+C 0xA77C 65: de la 10 en adelante, rojo oscuro sobre azul: el rotulo "Amida"
+C 0xA782 el resto
+L 0xA786 y_en_puntos  x 4 - 16; con 0x30, fuera de la pantalla
+C 0xA786 hueco de 3 nop
+C 0xA78A 0x30: no esta
+C 0xA78E 192: debajo de la pantalla
+L 0xA791 y_en_puntos_2
+C 0xA795 la fila 0 queda encima de la pantalla
+D 0xA798 0xA800 hueco_A798  104 ceros de relleno
+B 0xA800 ===== LA MUSICA =====
+L 0xA800 musica  H.KEYI: cada interrupcion. Un acorde de tres notas cada diez
+C 0xA800 hay musica?
+C 0xA804 nada que tocar
+C 0xA805 lo que le queda a la nota
+C 0xA809 una interrupcion menos
+C 0xA80E aun no
+C 0xA80F diez
+C 0xA815 por donde va
+C 0xA818 la nota de la voz A
+C 0xA81A no es el final
+C 0xA81C otra vez desde el principio. Pero A sigue siendo 0: la voz A no toca la primera nota de cada vuelta
+L 0xA81F musica_acorde
+C 0xA820 registro 0: el tono de la voz A
+C 0xA827 registro 2: el de la B
+C 0xA82E registro 4: el de la C
+C 0xA834 forma 0: baja y se calla
+C 0xA836 registro 13: arranca la envolvente
+C 0xA83B para la proxima
+D 0xA83F 0xA840 hueco_A83F  Un cero de relleno
+L 0xA840 prepara_sonido
+C 0xA843 del registro 0 al 6
+L 0xA845 prepara_sonido_cero
+C 0xA84B F8: las tres voces con tono y sin ruido
+C 0xA851 bit 4: el volumen lo lleva la envolvente
+C 0xA853 las tres voces
+L 0xA855 prepara_sonido_volumen
+C 0xA85B registro 11: lo que dura la envolvente, el byte bajo
+C 0xA861 registro 12: 0x4000 en total
+C 0xA866 la rutina de la musica
+C 0xA86C un jp
+C 0xA86E en H.KEYI
+C 0xA872 sin musica todavia
+C 0xA878 sin nota pendiente
+C 0xA87B desde el principio
+D 0xA883 0xA900 hueco_A883  125 ceros de relleno
+B 0xA900 ===== LA DIFICULTAD =====
+L 0xA900 dificultad  Cada 32 pasos de subida rebaja 0xD050, y cada 128 deja salir un enemigo mas, hasta seis
+C 0xA900 hueco de 3 nop
+C 0xA903 lo subido. Mientras cruza un peldano no cambia, y esto se repite en cada paso
+C 0xA908 cada 32 pasos
+C 0xA909 era la espera entre pasos, a juzgar por su valor
+C 0xA90C 1/64 del principio
+C 0xA912 pero 0x91C0 no la lee: el juego no se acelera
+C 0xA915 hueco de 3 nop
+C 0xA91D cada 128 pasos
+C 0xA91E los enemigos a la vez
+C 0xA923 seis es el tope
+C 0xA925 uno mas
+D 0xA929 0xB000 hueco_A929  1751 ceros de relleno
+B 0xB000 ===== LOS DATOS =====
+D 0xB000 0xB0F0 musica_notas  La musica de fondo: 80 acordes de tres periodos del PSG (voces A, B y C), un byte cada uno
+F 0xB000 3
+D 0xB0F0 0xB0F1 musica_fin  El 0 que la cierra
+D 0xB0F1 0xB100 hueco_B0F1  15 ceros de relleno
+D 0xB100 0xB127 tonada_notas  La tonada de las vidas perdidas y de GAME OVER: trece acordes de tres
+F 0xB100 3
+D 0xB127 0xB128 tonada_fin  El 0 que la cierra
+D 0xB128 0xB700 hueco_B128  1496 ceros de relleno
+D 0xB700 0xB800 logo_victor  El logotipo de la portada, 16 x 2 letras: el perro del gramofono, "Victor" y "JVC", en dos recuadros. Lo copia la linea 110 del BASIC
+F 0xB700 8
+D 0xB800 0xB840 letras_vacias  Las letras 0 a 7: vacias. La 0 es el fondo negro de la escalera
+F 0xB800 8
+D 0xB840 0xB860 letras_vida  Las letras 8 a 0B: la cabeza del personaje, una por vida. Columna izquierda y columna derecha
+F 0xB840 8
+D 0xB860 0xB880 letras_vacias_2  Las letras 0C a 0F: vacias
+F 0xB860 8
+D 0xB880 0xB900 letras_amida  Las letras 10 a 1F: "Amida" escrito a mano, 7 x 2. La 17 y la 1F, vacias
+F 0xB880 8
+D 0xB900 0xB940 letras_linea  La linea sola (80): ocho letras. Pares, tal cual; impares, cuatro puntos mas abajo. 0-1 arriba izquierda, 2-3 arriba derecha, 4-5 y 6-7 abajo
+F 0xB900 8
+D 0xB940 0xB980 letras_peldano  El hueco con peldano (90)
+F 0xB940 8
+D 0xB980 0xB9C0 letras_peldano_derecha  La linea de la que sale un peldano a la derecha (A0)
+F 0xB980 8
+D 0xB9C0 0xBA00 letras_peldano_izquierda  La linea a la que llega uno por la izquierda (B0)
+F 0xB9C0 8
+D 0xBA00 0xBB00 hueco_BA00  256 ceros de relleno
+D 0xBB00 0xBB80 sprites_personaje  Un pollito. Cuatro sprites de 16 x 16: dos hacia la izquierda y dos hacia la derecha
+F 0xBB00 16
+D 0xBB80 0xBC00 sprites_enemigo  Un gato. Cuatro de 16 x 16: dos hacia la izquierda y dos hacia la derecha
+F 0xBB80 16
+D 0xBC00 0xBC80 sprites_llenos  Cuatro cuadrados llenos, los dibujos 20 a 2F. Solo los nombra la tabla de prueba de 0xBF00
+F 0xBC00 16
+D 0xBC80 0xBD00 sprites_objeto  El objeto, dibujos 30 a 3F: cuatro cuadrados llenos. No tiene dibujo propio en esta ROM
+F 0xBC80 16
+D 0xBD00 0xBF00 hueco_BD00  512 ceros de relleno
+D 0xBF00 0xBF80 sprites_prueba  Los atributos que pone USR0: siete sprites en diagonal (y, x, dibujo, color) y un D0. USR1 los borra
+F 0xBF00 4
+D 0xBF80 0xBF90 t_colores_resaltar  Los de la fila elegida: 91 rojo claro a la altura del peldano, 61 rojo oscuro en lo demas
+F 0xBF80 8
+D 0xBF90 0xBFA0 combinaciones  Que huecos llevan peldano: 16 combinaciones de cinco bits. Seis son 0, y dan filas sin peldanos
+D 0xBFA0 0xBFC0 hueco_BFA0  32 ceros de relleno
+D 0xBFC0 0xBFC4 t_hi  "HI-"
+D 0xBFC4 0xBFCA t_score  "SCORE"
+D 0xBFCA 0xBFD1 t_jvc  "c)JVC" con un 0 delante: 0xA3BD la escribe, pero el primer byte ya es el final y no sale nada
+D 0xBFD1 0xBFD9 t_amida_1  Letras 10 a 16: la mitad de arriba de "Amida"
+D 0xBFD9 0xBFE1 t_amida_2  Letras 18 a 1E: la de abajo
+D 0xBFE1 0xBFE4 t_vida_1  Letras 8 y 0A: la mitad de arriba de una vida
+D 0xBFE4 0xBFE7 t_vida_2  Letras 9 y 0B: la de abajo
+D 0xBFE7 0xBFEC t_game  "GAME"
+D 0xBFEC 0xBFF1 t_over  "OVER"
+D 0xBFF1 0xC000 hueco_BFF1  15 ceros de relleno

@@ -1,0 +1,15 @@
+# Puntos de entrada que el trazado NO puede deducir solo. No hay INIT: la cabecera solo lleva TEXT = 0x8012, un programa en BASIC.
+0x9300   # USR0: la linea 200 del BASIC hace DEF USR0=&H9300 y la 240 la llama
+0x9046   # USR1: la linea 210 hace DEF USR1=&H9046 y la 260 la llama
+0xA800   # H.KEYI: 0xA866-0xA86E escriben jp A800 en 0xFD9A; la BIOS pasa por ahi en cada interrupcion
+
+# Codigo al que no llega nadie: ni call, ni jp, ni jr, ni DEF USR, ni su direccion en ningun dato
+0x9000   # jp 9040: init0 y main1 seguidas, sin pasar por el BASIC
+0x9040   # a donde salta ese jp; cae en 0x9046
+0x911D   # detras del jr de 0x911B
+0x9401   # detras del ret de 0x9400, que apaga la rutina
+0x9901   # detras del ret de 0x9900
+0x9B01   # detras del ret de 0x9B00
+0xA3D0   # detras del ret de 0xA3CC
+0xA5EE   # detras del jp de 0xA5EB
+0xA729   # detras del ret de 0xA728
