@@ -4,7 +4,7 @@
 
 ## Who owns what
 
-**The game is not ours.** *Amida Kuji* is a **Victor / JVC** game (1983) for the MSX. All rights over the game remain with
+**The game is not ours.** *Amida Kuji* is a game by **Victor / JVC** (1984 in the ROM; 1983 in the catalogues) for the MSX. All rights over the game remain with
 their holders.
 
 **What is ours** are the tools in this repository, the comments in the listing,
